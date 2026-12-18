@@ -1,4 +1,4 @@
-import {displayStandings,complete,sum} from './league.mjs';
+import {displayStandings,complete,sum,holeInOnePot} from './league.mjs';
 import {currentLeagueWeek,currentWeekMatchups,seasonRecord,relativePar,liveWeekSnapshot,leagueSkinsTotals} from './live.mjs';
 import {displayWeeklyPoints} from './prizes.mjs';
 const $=s=>document.querySelector(s);
@@ -45,12 +45,17 @@ function points(){
  const rows=st.map(t=>({cells:[t.name,...weeks.map(w=>{const v=displayWeeklyPoints(S,w,t.id,C);return v===null?(when(w)==='upcoming'?'·':'—'):pts(v);}),pts(t.points)]}));
  return [el('h2','','Points by week'),el('p','note','· = upcoming week, — = no result'),table(['Team',...weeks.map(w=>'W'+w.number),'Total'],rows,'grid')];
 }
+const cash=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n||0);
 function skins(){
- const tot=leagueSkinsTotals(S,C).rows.filter(r=>r.skins>0);
+ const T=leagueSkinsTotals(S,C),tot=T.rows.filter(r=>r.skins>0);
+ const hio=holeInOnePot(S,cur.number),wins=(S.holeInOneWins||[]).slice().sort((a,b)=>b.week-a.week);
  const blocks=weeks.filter(w=>when(w)!=='upcoming').map(w=>{const live=liveWeekSnapshot(S,w,C);
-  return el('div','',[el('h3','',`Week ${w.number} — ${fmtDate(w.start)}${live.provisional&&live.totalSkins?' (provisional)':''}`),live.leaders.length?table(['Team','Skins','Holes'],live.leaders.map(r=>[r.name,String(r.skins),r.holes.join(', ')])):el('p','empty','No skins this week.')]);
+  return el('div','',[el('h3','',`Week ${w.number} — ${fmtDate(w.start)}${live.provisional&&live.totalSkins?' (provisional)':''}`),el('p','note','Pot '+cash(live.pot)+(live.carryPending?' (carryover pending)':'')),live.leaders.length?table(['Team','Skins','Holes','Payout'],live.leaders.map(r=>[r.name,String(r.skins),r.holes.join(', '),cash(r.estimate)])):el('p','empty','No skins this week — pot carries over.')]);
  }).reverse();
- return [el('h2','','Skins — season'),tot.length?table(['Team','Skins'],tot.map(r=>[r.name,String(r.skins)])):el('p','empty','No skins yet.'),...blocks];
+ return [el('div','hio',[el('span','','Hole-in-one pot'),el('strong','',cash(hio))]),
+  el('p','note',`Week ${cur.number} · ${cash(S.settings.holeInOneStart)} starting pot, plus ${cash(S.settings.holeInOneWeekly)} per week until someone aces it.`+(wins.length?' Last ace: week '+wins[0].week+'.':'')),
+  el('h2','','Skins — season'),tot.length?table(['Team','Skins','Winnings'],tot.map(r=>[r.name,String(r.skins),cash(r.estimateCents/100)+(r.provisionalCents?' *':'')])):el('p','empty','No skins yet.'),
+  tot.some(r=>r.provisionalCents)?el('p','note','* includes provisional weeks (not every card is final yet).'):null,...blocks];
 }
 function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));$('#app').replaceChildren(...({standings,weeks:weekly,points,skins}[tab])());}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});
