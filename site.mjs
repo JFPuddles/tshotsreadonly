@@ -27,7 +27,18 @@ function weekly(){
  });
  const scored=S.teams.filter(t=>t.active).map(t=>({n:t.name,g:gross(w,t.id)})).filter(r=>r.g!==null).sort((a,b)=>a.g-b.g);
  return [el('h2','',`Week ${w.number} — ${fmtDate(w.start)}`),pick,el('h3','','Matchups'),el('div','matches',mu.length?mu:[el('p','empty','No matchups set yet.')]),
+  el('h3','','Hole by hole'),card(w),
   el('h3','','Scores'),scored.length?table(['Team','Gross','To par'],scored.map(r=>[r.n,String(r.g),p===null?'—':relativePar(r.g-p)])):el('p','empty',when(w)==='upcoming'?'Not played yet.':'No scores posted yet.')];
+}
+function card(w){
+ const c=w.courseSnapshot||C.find(x=>x.id===w.courseId),labels=c?.holes?.length===9?c.holes:[1,2,3,4,5,6,7,8,9],pars=c?.pars?.length===9?c.pars:null;
+ const rows=S.teams.filter(t=>t.active).map(t=>{const sc=S.scores.find(x=>x.weekId===w.id&&x.teamId===t.id),h=sc?.holes||[];
+  const cells=labels.map((_,i)=>{const v=h[i];if(!Number.isInteger(v))return '';const d=pars?v-pars[i]:0;return el('span',d<=-1?'birdie':d>=1?'bogey':'',String(v));});
+  const got=h.filter(Number.isInteger);return {t:t.name,cells,tot:got.length?sum(got):null,n:got.length,draft:sc&&sc.status!=='final'};});
+ rows.sort((a,b)=>(a.tot===null)-(b.tot===null)||(b.n-a.n)||(a.tot-b.tot)||a.t.localeCompare(b.t));
+ const head=['Team',...labels.map(String),'Tot'];
+ const body=[...(pars?[{cls:'par',cells:['Par',...pars.map(String),String(sum(pars))]}]:[]),...rows.map(r=>({cells:[r.t+(r.draft?' *':''),...r.cells,r.tot===null?'':String(r.tot)+(r.n<9?' ('+r.n+')':'')]}))];
+ return el('div','',[table(head,body,'grid card'),el('p','note','Red = over par, blue = under par. (n) = holes entered so far. * = not final yet.')]);
 }
 function points(){
  const st=displayStandings(S,C);
