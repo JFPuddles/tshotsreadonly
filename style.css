@@ -11,3 +11,4 @@ select{padding:6px;border-radius:6px;font-size:1em;width:100%;max-width:360px}
 .empty,.note{opacity:.7}footer{text-align:center;opacity:.5;font-size:.8em;padding:16px}
 table.card td,table.card th{padding:5px 6px}tr.par td{color:#e8c547;opacity:.85}
 .birdie{background:#2563a8;border-radius:50%;padding:1px 6px}.bogey{color:#ff9b8a}
+header .logo{display:block;margin:0 auto 6px;width:100%;max-width:360px;height:auto}
